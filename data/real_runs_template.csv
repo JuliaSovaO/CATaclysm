@@ -1,0 +1,2 @@
+date,policy,scenario,run,success,steps,time_s,collisions_obstacle,collisions_robot,video,notes
+2026-12-14,ppo,R1,1,1,84,41,0,1,IMG_0001.mp4,приклад: видали цей рядок

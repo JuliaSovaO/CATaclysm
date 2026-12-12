@@ -60,6 +60,7 @@ class SwarmEnv(ParallelEnv):
         self.target = np.zeros(2)
         self.obstacles = np.zeros((0, 3))
         self.ambient = 0.0
+        self._k_scale = 1.0
 
     # ------------------------------------------------------------------ spaces
     @functools.lru_cache(maxsize=None)
@@ -81,6 +82,8 @@ class SwarmEnv(ParallelEnv):
 
         lo, hi = self.light["ambient_range"]
         self.ambient = float(self._rng.uniform(lo, hi)) if hi > lo else float(lo)
+        klo, khi = self.light.get("k_scale_range", [1.0, 1.0])
+        self._k_scale = float(self._rng.uniform(klo, khi)) if khi > klo else float(klo)
 
         self._last_action = np.full(self.n, STOP, dtype=int)
         delay = int(self.noise["action_delay_steps"])
@@ -215,7 +218,11 @@ class SwarmEnv(ParallelEnv):
             d = cast_rays(origin, dirs, self._circles_for(i), self.W, self.H, rng_cm).min()
             if noise and self.noise["ir_dist_sigma_frac"] > 0:
                 d *= 1.0 + self.noise["ir_dist_sigma_frac"] * self._rng.normal()
-            out[i] = np.clip(d / rng_cm, 0.0, 1.0)
+            if self.ir.get("binary", False):
+                # реальний Rocky дає лише прапорець is_obstacle_ahead(): 0.0 = перешкода, 1.0 = вільно
+                out[i] = 0.0 if d < float(self.ir.get("binary_threshold_cm", 15.0)) else 1.0
+            else:
+                out[i] = np.clip(d / rng_cm, 0.0, 1.0)
         return out
 
     def light_readings(self, noise: bool = True) -> np.ndarray:
@@ -226,7 +233,7 @@ class SwarmEnv(ParallelEnv):
         m = float(L["lobe_exponent"])
         lobe = np.maximum(np.cos(phi), 0.0) ** m if m > 0 else np.ones(self.n)
         p = float(L["exponent"])
-        inten = float(L["k"]) * lobe / (d**p + float(L["d0_cm"]) ** p)
+        inten = float(L["k"]) * self._k_scale * lobe / (d**p + float(L["d0_cm"]) ** p)
         for i in range(self.n):
             if segment_blocked(self.pos[i], self.target, self.obstacles):
                 inten[i] *= float(L["occlusion_factor"])
