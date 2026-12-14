@@ -1,0 +1,3 @@
+net_s,sensors_s,mem_free_before,mem_free_after_weights,notes
+0.04934998,0.03034973,28832,19776,"robot A small_16x24x24; full_32x64x64 MemoryError"
+0.04925003,0.03035002,28832,19776,"robot B small_16x24x24; full_32x64x64 MemoryError"

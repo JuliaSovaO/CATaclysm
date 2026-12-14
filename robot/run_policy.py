@@ -30,6 +30,7 @@ POWER_FWD = 50
 POWER_TURN = 50
 T_FWD = 0.2
 T_TURN = 0.2
+T_TURN_R = 0.2
 T_STOP = 0.2
 T_SETTLE = 0.15
 STEP_LIMIT = 300
@@ -42,6 +43,7 @@ LOG = True
 KIND = "net"
 SEPARATE = False
 #@@CONFIG_END
+MATE_LISTEN = 0.5  # с слухаємо партнера на кожному кроці
 
 FORWARD = 0
 TURN_LEFT = 1
@@ -214,16 +216,24 @@ class Robot:
         self.prev_light = None
         self.last_action = STOP
         self.mate_age = 99
+        self.last_raw = ""
 
     def read_mate(self):
         if not USE_MATE:
             return 0.0
         try:
-            codey.ir.send(ROBOT_ID)
-            for i in range(3):
-                m = codey.ir.receive()
-                if m is not None and OTHER_ID in str(m):
-                    self.mate_age = 0
+            # приймач повертає "" коли нічого немає; слухаємо вікно і шлемо свій ID.
+            # Довжина слухання випадкова, щоб два роботи не передавали синхронно і не глушили один одного.
+            t_end = now() + MATE_LISTEN
+            while now() < t_end:
+                codey.ir.send(ROBOT_ID)
+                for i in range(6 + random.getrandbits(3)):
+                    m = codey.ir.receive()
+                    if m is not None and m != "":
+                        self.last_raw = str(m)
+                        if OTHER_ID in self.last_raw:
+                            self.mate_age = 0
+                    time.sleep(0.02)
         except Exception:
             pass
         flag = 1.0 if self.mate_age < MATE_HOLD else 0.0
@@ -252,7 +262,7 @@ class Robot:
             time.sleep(T_TURN)
         elif a == TURN_RIGHT:
             rocky.drive(POWER_TURN, -POWER_TURN)
-            time.sleep(T_TURN)
+            time.sleep(T_TURN_R)
         else:
             time.sleep(T_STOP)
         rocky.stop()
@@ -307,7 +317,7 @@ def bench_ir():
             break
         flag = robot.read_mate()
         codey.display.show(int(flag))
-        print("MATE," + ROBOT_ID + "," + str(int(flag)))
+        print("MATE," + ROBOT_ID + "," + str(int(flag)) + ",raw," + repr(robot.last_raw))
         time.sleep(0.1)
     running = False
 
@@ -338,6 +348,19 @@ def calib_turn():
     running = False
 
 
+def calib_turn_right():
+    global running
+    running = True
+    for i in range(12):
+        rocky.drive(POWER_TURN, -POWER_TURN)
+        time.sleep(T_TURN_R)
+        rocky.stop()
+        time.sleep(T_SETTLE)
+    print("CALIB_TURN_RIGHT,12," + str(POWER_TURN) + "," + str(T_TURN_R))
+    codey.display.show(12)
+    running = False
+
+
 def sense_check():
     global running
     running = True
@@ -354,7 +377,7 @@ def sense_check():
 
 @event.start
 def start_cb():
-    print("MODES: 0 run policy, 1 IR bench, 2 calib forward, 3 calib turn, 4 sensors")
+    print("MODES: 0 run policy, 1 IR bench, 2 calib forward, 3 calib turn left, 4 sensors, 5 calib turn right")
     codey.display.show(mode)
 
 
@@ -363,7 +386,7 @@ def c_cb():
     global mode
     if running:
         return
-    mode = (mode + 1) % 5
+    mode = (mode + 1) % 6
     codey.display.show(mode)
 
 
@@ -379,5 +402,7 @@ def a_cb():
         calib_fwd()
     elif mode == 3:
         calib_turn()
+    elif mode == 5:
+        calib_turn_right()
     else:
         sense_check()

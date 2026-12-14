@@ -53,6 +53,7 @@ def build_baseline(args: argparse.Namespace) -> str:
         f"POWER_TURN = {args.power_turn}",
         f"T_FWD = {args.t_fwd}",
         f"T_TURN = {args.t_turn}",
+        f"T_TURN_R = {getattr(args, 't_turn_right', None) or args.t_turn}",
         f"T_STOP = {args.t_stop}",
         f"T_SETTLE = {args.t_settle}",
         f"STEP_LIMIT = {args.step_limit}",
@@ -113,6 +114,7 @@ def build(args: argparse.Namespace) -> str:
         f"POWER_TURN = {args.power_turn}",
         f"T_FWD = {args.t_fwd}",
         f"T_TURN = {args.t_turn}",
+        f"T_TURN_R = {getattr(args, 't_turn_right', None) or args.t_turn}",
         f"T_STOP = {args.t_stop}",
         f"T_SETTLE = {args.t_settle}",
         f"STEP_LIMIT = {args.step_limit}",
@@ -142,6 +144,7 @@ def main() -> None:
     ap.add_argument("--power-turn", type=int, default=50)
     ap.add_argument("--t-fwd", type=float, default=0.2, help="тривалість руху вперед за один крок, с")
     ap.add_argument("--t-turn", type=float, default=0.2, help="тривалість повороту за один крок, с")
+    ap.add_argument("--t-turn-right", type=float, default=None, help="тривалість повороту праворуч, якщо відрізняється від лівого")
     ap.add_argument("--t-stop", type=float, default=0.2)
     ap.add_argument("--t-settle", type=float, default=0.15, help="пауза після руху, щоб робот зупинився")
     ap.add_argument("--step-limit", type=int, default=300)

@@ -1,0 +1,2 @@
+agent_steps,stage,level,success_rate,ci_low,ci_high,steps_mean_all,collisions_obstacle,collisions_agent,is_best
+102400,0,R0,1.0,0.9286499658256813,1.0,57.4,0.62,1.46,0

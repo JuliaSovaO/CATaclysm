@@ -1,0 +1,5 @@
+SENS,idx,n,head_mean,head_min,head_max,head_std,front_mean,front_min,front_max,front_std,ir_mean,ir_min,ir_max,ir_std,ref_mean,ref_min,ref_max,ref_std,obstacle_frac
+SENS,idx,n,head_mean,head_min,head_max,head_std,front_mean,front_min,front_max,front_std,ir_mean,ir_min,ir_max,ir_std,ref_mean,ref_min,ref_max,ref_std,obstacle_frac
+SENS,0,20,0.0,0.0,0.0,0.0,0.0,0,0,0.0,5.5,1,9,3.51,0.0,0,0,0.0,0.35
+RAW_head,0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0
+RAW_front,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0

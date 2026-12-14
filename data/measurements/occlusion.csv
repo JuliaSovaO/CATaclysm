@@ -1,0 +1,7 @@
+object,distance_to_lamp_cm,head_without,head_with,head_ambient,notes
+box,150,39.99,7.78,8.80,"robot A box position 1"
+box,150,39.99,7.70,8.80,"robot A box position 2"
+box,150,39.99,7.89,8.80,"robot A box position 3"
+box,150,48.20,8.02,7.80,"robot B box position 1"
+box,150,48.20,8.31,7.80,"robot B box position 2"
+box,150,48.20,8.30,7.80,"robot B box position 3"
