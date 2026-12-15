@@ -4,7 +4,7 @@ Goal: measure how the policy trained in simulation behaves on two real Codey Roc
 
 ## Setup
 
-- Arena 200 x 200 cm, dark room, the same flashlight as in the calibration (on a stand, pointing at the arena). Lamp position is taken from `data/real_starts.csv`.
+- Arena 200 x 200 cm, dark room, the same flashlight as in the calibration (on a stand, pointing at the arena). The light source is a flashlight, so it shines in one direction only. Its position (`lamp_xy`) and the direction of the beam (`lamp_heading_deg`, same axes as the robot headings: 0 deg along +x, counter-clockwise) are taken from `data/real_starts.csv`. In the simulation the beam direction is random too, and behind the flashlight there is only ambient light.
 - Mark a circle of radius 20 cm around the lamp with tape (this is the capture radius used in the simulation).
 - Scenarios match the simulation levels: **R0** (one robot in the circle is enough), **R1** (both robots in the circle), **R2** (R1 plus 2 to 4 small obstacles at the positions from the table).
 - Starts: the same 10 starts per scenario for every policy (`python scripts/make_start_positions.py --n 10`). Run order is shuffled between policies so that battery level does not favour one of them.

@@ -222,18 +222,21 @@ class Robot:
         if not USE_MATE:
             return 0.0
         try:
-            # приймач повертає "" коли нічого немає; слухаємо вікно і шлемо свій ID.
-            # Довжина слухання випадкова, щоб два роботи не передавали синхронно і не глушили один одного.
+            # Приймач повертає "" коли нічого немає, а власну передачу чує сам (raw == свій ID).
+            # Схема ALOHA: у кожному циклі з імовірністю 1/4 передаємо, інакше слухаємо (3 опитування).
+            # Так два роботи рідко передають одночасно, а більшу частину вікна кожен слухає.
             t_end = now() + MATE_LISTEN
             while now() < t_end:
-                codey.ir.send(ROBOT_ID)
-                for i in range(6 + random.getrandbits(3)):
+                if random.getrandbits(2) == 0:
+                    codey.ir.send(ROBOT_ID)
+                    time.sleep(0.02)
+                for i in range(3):
                     m = codey.ir.receive()
                     if m is not None and m != "":
                         self.last_raw = str(m)
                         if OTHER_ID in self.last_raw:
                             self.mate_age = 0
-                    time.sleep(0.02)
+                    time.sleep(0.01)
         except Exception:
             pass
         flag = 1.0 if self.mate_age < MATE_HOLD else 0.0

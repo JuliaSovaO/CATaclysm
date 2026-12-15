@@ -34,12 +34,19 @@ def load_real(path: str) -> dict:
     return g
 
 
-def load_sim(pattern: str) -> dict:
+def load_sim(patterns) -> dict:
+    """patterns: один або кілька glob. Рівні N0..N2 (політика без сигналу партнера) зіставляємо зі сценаріями R0..R2."""
+    if isinstance(patterns, str):
+        patterns = [patterns]
     g = defaultdict(list)
-    for p in sorted(glob.glob(pattern)):
-        with open(p, encoding="utf-8") as f:
-            for r in csv.DictReader(f):
-                g[(r["policy"].split(":")[0], r["level"])].append(r)
+    for pattern in patterns:
+        for p in sorted(glob.glob(pattern)):
+            with open(p, encoding="utf-8") as f:
+                for r in csv.DictReader(f):
+                    level = r["level"]
+                    if level.startswith("N"):
+                        level = "R" + level[1:]
+                    g[(r["policy"].split(":")[0], level)].append(r)
     return g
 
 
@@ -57,7 +64,8 @@ def mean(xs: list[float]) -> str:
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--real", default=str(ROOT / "data" / "real_runs.csv"))
-    ap.add_argument("--sim", default=str(ROOT / "results" / "R*_*.csv"))
+    ap.add_argument("--sim", nargs="+", default=[str(ROOT / "results" / "R*_*.csv")],
+                    help="один або кілька glob; N0..N2 зіставляються з R0..R2")
     ap.add_argument("--step-limit", type=int, default=300)
     ap.add_argument("--out", default=None)
     a = ap.parse_args()
