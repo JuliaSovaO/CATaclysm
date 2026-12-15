@@ -1,0 +1,11 @@
+condition,policy,run,success,time_s,collisions,t_first_s,both_reached
+flashlight,greedy,1,0,60,2,,0
+flashlight,greedy,2,0,120,4,,0
+flashlight,greedy,3,0,120,4,,0
+flashlight,greedy,4,0,120,0,,0
+flashlight,greedy,5,0,140,1,,0
+flashlight,greedy,6,0,120,1,,0
+flashlight,greedy,7,0,120,2,,0
+flashlight,greedy,8,0,120,0,,0
+flashlight,greedy,9,0,120,0,,0
+flashlight,greedy,10,0,120,2,,0

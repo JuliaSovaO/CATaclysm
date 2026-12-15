@@ -1,0 +1,6 @@
+condition,policy,run,success,time_s,collisions,t_first_s,both_reached
+lamp,greedy,1,0,120,1,,0
+lamp,greedy,2,0,120,1,,0
+lamp,greedy,3,0,120,2,,0
+lamp,greedy,4,1,120,2,115,0
+lamp,greedy,5,0,120,1,,0

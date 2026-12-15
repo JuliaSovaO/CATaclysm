@@ -1,10 +1,6 @@
-"""Стартові позиції для реальних запусків зі спрямованим ліхтариком.
-
-Ліхтарик стоїть на підлозі посередині короткого краю арени і світить вздовж осі +x.
-Роботи стартують лише всередині променя: до +-15 градусів від осі, 80-160 см від лампи.
-Координати в см, арена 175 (вісь x) на 200 (вісь y); напрямок у градусах (0 = +x, проти годинникової).
-
-    python scripts/make_cone_starts.py --n 10 --out data/real_starts_cone.csv
+"""
+start positions for runs with a cone lamp
+python scripts/make_cone_starts.py --n 10 --out data/real_starts_cone.csv
 """
 
 from __future__ import annotations
@@ -15,42 +11,65 @@ from pathlib import Path
 
 import numpy as np
 
-LAMP = np.array([10.0, 100.0])
-HALF_ANGLE, D_MIN, D_MAX, MIN_PAIR = 15.0, 80.0, 160.0, 35.0
+ARENA, MARGIN, MIN_LAMP, MIN_PAIR = 200.0, 25.0, 100.0, 35.0
 
 
-def point(rng: np.random.Generator) -> np.ndarray:
-    d = rng.uniform(D_MIN, D_MAX)
-    ang = np.radians(rng.uniform(-HALF_ANGLE, HALF_ANGLE))
-    return LAMP + d * np.array([np.cos(ang), np.sin(ang)])
+def sample(rng: np.random.Generator, scenario: str) -> dict:
+    while True:
+        lamp = rng.uniform(MARGIN + 20, ARENA - MARGIN - 20, 2)
+        a, b = rng.uniform(MARGIN, ARENA - MARGIN, (2, 2))
+        if np.linalg.norm(a - lamp) < MIN_LAMP or np.linalg.norm(b - lamp) < MIN_LAMP:
+            continue
+        if np.linalg.norm(a - b) < MIN_PAIR:
+            continue
+        obstacles = []
+        if scenario == "R2":
+            for _ in range(int(rng.integers(2, 5))):
+                for _try in range(200):
+                    o = rng.uniform(MARGIN, ARENA - MARGIN, 2)
+                    if all(np.linalg.norm(o - p) > 30 for p in (lamp, a, b)) and all(
+                        np.linalg.norm(o - q) > 30 for q in obstacles
+                    ):
+                        obstacles.append(o)
+                        break
+        return {
+            "lamp": lamp,
+            "a": a,
+            "b": b,
+            "ha": int(rng.integers(0, 8)) * 45,
+            "hb": int(rng.integers(0, 8)) * 45,
+            "obstacles": obstacles,
+        }
 
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--n", type=int, default=10)
+    ap.add_argument("--n", type=int, default=10, help="кількість стартів на сценарій")
     ap.add_argument("--seed", type=int, default=2026)
-    ap.add_argument("--out", default="data/real_starts_cone.csv")
+    ap.add_argument("--out", default="data/real_starts.csv")
     args = ap.parse_args()
     rng = np.random.default_rng(args.seed)
-    f = lambda p: f"{p[0]:.0f}/{p[1]:.0f}"
+    rng_lamp = np.random.default_rng(
+        args.seed + 1
+    )  # окремий генератор: старти роботів лишаються такими ж, як без напрямку ліхтаря
     rows = []
-    for i in range(args.n):
-        while True:
-            a, b = point(rng), point(rng)
-            if np.linalg.norm(a - b) >= MIN_PAIR:
-                break
-        rows.append(
-            {
-                "scenario": "R1",
-                "run": i + 1,
-                "lamp_xy": f(LAMP),
-                "A_xy": f(a),
-                "A_heading_deg": int(rng.integers(0, 8)) * 45,
-                "B_xy": f(b),
-                "B_heading_deg": int(rng.integers(0, 8)) * 45,
-                "obstacles_xy": "",
-            }
-        )
+    for sc in ("R0", "R1", "R2"):
+        for i in range(args.n):
+            s = sample(rng, sc)
+            f = lambda p: f"{p[0]:.0f}/{p[1]:.0f}"
+            rows.append(
+                {
+                    "scenario": sc,
+                    "run": i + 1,
+                    "lamp_xy": f(s["lamp"]),
+                    "lamp_heading_deg": int(rng_lamp.integers(0, 8)) * 45,
+                    "A_xy": f(s["a"]),
+                    "A_heading_deg": s["ha"],
+                    "B_xy": f(s["b"]),
+                    "B_heading_deg": s["hb"],
+                    "obstacles_xy": ";".join(f(o) for o in s["obstacles"]),
+                }
+            )
     Path(args.out).parent.mkdir(parents=True, exist_ok=True)
     with open(args.out, "w", newline="", encoding="utf-8") as fh:
         w = csv.DictWriter(fh, fieldnames=list(rows[0]))

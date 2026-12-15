@@ -1,14 +1,8 @@
-"""Порівняння прогонів на реальних роботах із симуляцією (sim-to-real gap).
-
-Вхід:
-  data/real_runs.csv        один рядок на прогін (шаблон: data/real_runs_template.csv)
-  results/*.csv             результати симуляції (cataclysm.eval.run_eval), рівні R0, R1, R2
-
-Запуск:
-  python scripts/analyze_real.py --real data/real_runs.csv --sim "results/R*_*.csv" --out results/real_vs_sim.md
-
-У симуляції рахується успіх у межах того самого бюджету кроків, що й на роботі (--step-limit).
 """
+sim-to-real gap
+python scripts/analyze_real.py --real data/real_runs.csv --sim "results/R*_*.csv" --out results/real_vs_sim.md
+"""
+
 from __future__ import annotations
 
 import argparse
@@ -64,16 +58,23 @@ def mean(xs: list[float]) -> str:
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--real", default=str(ROOT / "data" / "real_runs.csv"))
-    ap.add_argument("--sim", nargs="+", default=[str(ROOT / "results" / "R*_*.csv")],
-                    help="один або кілька glob; N0..N2 зіставляються з R0..R2")
+    ap.add_argument(
+        "--sim",
+        nargs="+",
+        default=[str(ROOT / "results" / "R*_*.csv")],
+        help="один або кілька glob; N0..N2 зіставляються з R0..R2",
+    )
     ap.add_argument("--step-limit", type=int, default=300)
     ap.add_argument("--out", default=None)
     a = ap.parse_args()
 
     real, sim = load_real(a.real), load_sim(a.sim)
-    lines = ["| policy | scenario | real runs | real success [95% CI] | sim episodes | sim success within "
-             f"{a.step_limit} steps [95% CI] | gap (sim - real) | real steps (successes) | sim steps (successes) | "
-             "real collisions: obstacle / robot |", "|---|---|---|---|---|---|---|---|---|---|"]
+    lines = [
+        "| policy | scenario | real runs | real success [95% CI] | sim episodes | sim success within "
+        f"{a.step_limit} steps [95% CI] | gap (sim - real) | real steps (successes) | sim steps (successes) | "
+        "real collisions: obstacle / robot |",
+        "|---|---|---|---|---|---|---|---|---|---|",
+    ]
     for key in sorted(real):
         pol, sc = key
         rr = real[key]
@@ -87,8 +88,10 @@ def main() -> None:
         ns, ks = len(ss), len(ok)
         gap = f"{ks / ns - k / n:+.2f}" if ns else "-"
         steps_s = [float(r["steps"]) for r in ok]
-        lines.append(f"| {pol} | {sc} | {n} | {rate(k, n)} | {ns} | {rate(ks, ns)} | {gap} | "
-                     f"{mean(steps_r)} | {mean(steps_s)} | {co:.1f} / {cr:.1f} |")
+        lines.append(
+            f"| {pol} | {sc} | {n} | {rate(k, n)} | {ns} | {rate(ks, ns)} | {gap} | "
+            f"{mean(steps_r)} | {mean(steps_s)} | {co:.1f} / {cr:.1f} |"
+        )
     text = "\n".join(lines)
     print(text)
     if a.out:

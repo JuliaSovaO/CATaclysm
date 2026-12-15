@@ -1,0 +1,10 @@
+condition,policy,run,success,time_s,collisions,t_first_s,both_reached
+lamp,ppo,1,1,80,2,,1
+lamp,ppo,2,1,80,3,,1
+lamp,ppo,3,1,120,2,60,1
+lamp,ppo,4,1,80,4,,1
+lamp,ppo,5,1,90,2,75,1
+lamp,ppo,6,1,120,1,,1
+lamp,ppo,7,1,80,2,,1
+lamp,ppo,8,1,80,2,60,1
+lamp,ppo,9,1,80,4,,1

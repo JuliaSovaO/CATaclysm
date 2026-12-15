@@ -1,10 +1,6 @@
-"""Старти для реальних запусків з круговою лампою малого радіусу.
-
-Лампа посередині арени 175 x 200 см (точка 87/100). Роботи стартують на 45-85 см від неї
-у випадкових напрямках, не ближче 20 см до краю арени. Координати в см, кут у градусах
-(0 = вісь x, проти годинникової).
-
-    python scripts/make_close_starts.py --n 10 --out data/real_starts_close.csv
+"""
+start positions with round lamp, close
+python scripts/make_close_starts.py --n 10 --out data/real_starts_close.csv
 """
 
 from __future__ import annotations

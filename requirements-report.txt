@@ -1,0 +1,5 @@
+matplotlib
+reportlab
+python-pptx
+pillow
+qrcode

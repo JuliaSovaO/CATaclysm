@@ -1,7 +1,8 @@
-"""Зводить виміри з data/measurements/*.csv у значення для config/env/R*.yaml і для збірки політики робота.
-
-    python scripts/summarize_measurements.py
 """
+summarize measurements for policy training and configs
+python scripts/summarize_measurements.py
+"""
+
 from __future__ import annotations
 
 import argparse
@@ -18,7 +19,9 @@ def rows(path: Path) -> list[dict]:
     if not path.exists():
         return []
     with open(path, encoding="utf-8") as f:
-        return [r for r in csv.DictReader(f) if r and not (r.get(next(iter(r))) or "").startswith("#")]
+        return [
+            r for r in csv.DictReader(f) if r and not (r.get(next(iter(r))) or "").startswith("#")
+        ]
 
 
 def crossing(points: list[tuple[float, float]], level: float) -> float | None:
@@ -53,11 +56,17 @@ def obstacle(d: Path) -> None:
         return
     res = {}
     for obj in sorted({x["object"] for x in r}):
-        pts = by_x([(float(x["distance_cm"]), float(x["obstacle_frac"])) for x in r if x["object"] == obj])
+        pts = by_x(
+            [(float(x["distance_cm"]), float(x["obstacle_frac"])) for x in r if x["object"] == obj]
+        )
         c = crossing(pts, 0.5)
         res[obj] = c
         print(f"  {obj}: {c if c is None else round(c, 1)} см (точок: {len(pts)})")
-    ok = [v for k, v in res.items() if v is not None and k in ("box", "wall", "robot_front", "robot_back")]
+    ok = [
+        v
+        for k, v in res.items()
+        if v is not None and k in ("box", "wall", "robot_front", "robot_back")
+    ]
     if ok:
         print(f"  => sensors.ir.binary_threshold_cm: {round(mean(ok), 0):.0f}")
 
@@ -74,25 +83,49 @@ def ir_link(d: Path) -> None:
     axis = [x for x in sel if float(x["tx_angle_deg"]) == 0 and float(x["rx_angle_deg"]) == 0]
     dist = by_x([(float(x["distance_cm"]), float(x["received_of_20"]) / 20) for x in axis])
     rng = crossing(dist, 0.5)
-    print(f"  (лампа={lamp}) частка на осі за відстанями: " + ", ".join(f"{int(a)}см:{b:.2f}" for a, b in dist))
+    print(
+        f"  (лампа={lamp}) частка на осі за відстанями: "
+        + ", ".join(f"{int(a)}см:{b:.2f}" for a, b in dist)
+    )
     print(f"  => range_cm (частка >= 0.5): {None if rng is None else round(rng)}")
     if rng:
         near = [b for a, b in dist if a <= 0.7 * rng]
         if near:
             print(f"  => dropout_p: {1 - mean(near):.2f}")
         ref = min(dist, key=lambda p: abs(p[0] - 40))[0]
-        for label, key_a, key_b in (("tx_half_angle_deg", "tx_angle_deg", "rx_angle_deg"),
-                                    ("rx_half_angle_deg", "rx_angle_deg", "tx_angle_deg")):
-            pts = by_x([(float(x[key_a]), float(x["received_of_20"]) / 20) for x in sel
-                        if float(x["distance_cm"]) == ref and float(x[key_b]) == 0])
+        for label, key_a, key_b in (
+            ("tx_half_angle_deg", "tx_angle_deg", "rx_angle_deg"),
+            ("rx_half_angle_deg", "rx_angle_deg", "tx_angle_deg"),
+        ):
+            pts = by_x(
+                [
+                    (float(x[key_a]), float(x["received_of_20"]) / 20)
+                    for x in sel
+                    if float(x["distance_cm"]) == ref and float(x[key_b]) == 0
+                ]
+            )
             c = crossing(pts, 0.5)
             print(f"  => {label} (на {int(ref)} см): {None if c is None else round(c)}")
     if len(lamps) > 1:
-        print("  ІЧ без лампи й з лампою порівняй вручну: " + ", ".join(
-            f"лампа={lp}: " + ", ".join(f"{int(a)}см:{b:.2f}" for a, b in by_x(
-                [(float(x['distance_cm']), float(x['received_of_20']) / 20) for x in r
-                 if x['lamp'] == lp and float(x['tx_angle_deg']) == 0 and float(x['rx_angle_deg']) == 0]))
-            for lp in lamps))
+        print(
+            "  ІЧ без лампи й з лампою порівняй вручну: "
+            + ", ".join(
+                f"лампа={lp}: "
+                + ", ".join(
+                    f"{int(a)}см:{b:.2f}"
+                    for a, b in by_x(
+                        [
+                            (float(x["distance_cm"]), float(x["received_of_20"]) / 20)
+                            for x in r
+                            if x["lamp"] == lp
+                            and float(x["tx_angle_deg"]) == 0
+                            and float(x["rx_angle_deg"]) == 0
+                        ]
+                    )
+                )
+                for lp in lamps
+            )
+        )
 
 
 def motion(d: Path) -> None:
@@ -111,15 +144,29 @@ def motion(d: Path) -> None:
         n = float(items[0]["n_bursts"])
         tot = [float(x["measured"]) for x in items]
         step = mean(tot) / n
-        sig = (pstdev(tot) / mean(tot) * math.sqrt(n)) if len(tot) > 1 and mean(tot) else float("nan")
+        sig = (
+            (pstdev(tot) / mean(tot) * math.sqrt(n)) if len(tot) > 1 and mean(tot) else float("nan")
+        )
         new_t = float(t) * target[kind] / step
-        print(f"  робот {robot}, {kind}, t_burst={t}: {step:.2f} {unit[kind]}/крок (ціль {target[kind]}), повторів {len(tot)}, "
-              f"шум за крок ~ {sig:.2f} => {flag[kind]} {new_t:.3f}")
+        print(
+            f"  робот {robot}, {kind}, t_burst={t}: {step:.2f} {unit[kind]}/крок (ціль {target[kind]}), повторів {len(tot)}, "
+            f"шум за крок ~ {sig:.2f} => {flag[kind]} {new_t:.3f}"
+        )
     for robot in sorted({k[0] for k in g}):
-        L = [mean(float(x["measured"]) for x in v) for k, v in g.items() if k[0] == robot and k[1] == "left"]
-        R = [mean(float(x["measured"]) for x in v) for k, v in g.items() if k[0] == robot and k[1] == "right"]
+        L = [
+            mean(float(x["measured"]) for x in v)
+            for k, v in g.items()
+            if k[0] == robot and k[1] == "left"
+        ]
+        R = [
+            mean(float(x["measured"]) for x in v)
+            for k, v in g.items()
+            if k[0] == robot and k[1] == "right"
+        ]
         if L and R:
-            print(f"  робот {robot}: ліворуч/праворуч = {mean(L) / mean(R):.2f} (має бути близько 1.0)")
+            print(
+                f"  робот {robot}: ліворуч/праворуч = {mean(L) / mean(R):.2f} (має бути близько 1.0)"
+            )
 
 
 def gain(d: Path) -> None:
@@ -134,8 +181,14 @@ def gain(d: Path) -> None:
     for dist in sorted(g):
         if len(g[dist]) >= 2:
             a, b = (mean(v) for _, v in sorted(g[dist].items())[:2])
-            print(f"  {int(dist)} см: {a:.1f} та {b:.1f}, відношення {a / b:.2f}" if b else f"  {int(dist)} см: нуль")
-    print("  Якщо відношення виходить за 0.85...1.15 на ненасичених відстанях, запиши це в обмеження.")
+            print(
+                f"  {int(dist)} см: {a:.1f} та {b:.1f}, відношення {a / b:.2f}"
+                if b
+                else f"  {int(dist)} см: нуль"
+            )
+    print(
+        "  Якщо відношення виходить за 0.85...1.15 на ненасичених відстанях, запиши це в обмеження."
+    )
 
 
 def occlusion(d: Path) -> None:
@@ -168,7 +221,14 @@ def timing(d: Path) -> None:
     step = 0.2 + 0.15 + sens + net
     print(f"  net_s {net:.3f} c, sensors_s {sens:.3f} c, пам'яті після ваг мінімум {free:.0f} байт")
     print(f"  крок на роботі ~ {step:.2f} с, 300 кроків ~ {300 * step / 60:.1f} хв")
-    print("  => " + ("повна мережа ок" if net <= 0.25 and free >= 40000 else "бери config/train/ppo_small.yaml"))
+    print(
+        "  => "
+        + (
+            "повна мережа ок"
+            if net <= 0.25 and free >= 40000
+            else "бери config/train/ppo_small.yaml"
+        )
+    )
 
 
 def main() -> None:

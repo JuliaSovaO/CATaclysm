@@ -1,0 +1,11 @@
+condition,policy,run,success,time_s,collisions,t_first_s,both_reached
+flashlight,ppo,1,1,80,1,50,0
+flashlight,ppo,2,1,120,1,55,0
+flashlight,ppo,3,1,140,2,35,1
+flashlight,ppo,4,1,150,1,45,0
+flashlight,ppo,5,1,120,1,55,1
+flashlight,ppo,6,1,120,1,60,1
+flashlight,ppo,7,1,120,1,75,0
+flashlight,ppo,8,1,180,0,110,1
+flashlight,ppo,9,1,120,1,40,0
+flashlight,ppo,10,1,120,1,60,0
